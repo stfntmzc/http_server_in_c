@@ -1,0 +1,8 @@
+# CHAT =============
+# Compiled executables
+main
+*.out
+
+# Object files
+*.o
+# ==================
