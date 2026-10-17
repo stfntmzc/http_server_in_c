@@ -1,9 +1,28 @@
 #include <stdio.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 int main() {
     
     int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (socket_fd == -1) {
+        perror("socket");
+        return 1;
+    }
+
+    /*if (write(socket_fd, "hello\n", 6) == -1) {
+        perror("write");
+        return 1;
+    }*/
+
+    while (1) {
+        // recieve request here
+
+        // temp
+        sleep(1);
+    }
+
+    close(socket_fd);
 
     return 0;
 }
