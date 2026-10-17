@@ -16,6 +16,7 @@ int main() {
     }*/
 
     while (1) {
+        printf("waiting for request...\n");
         // recieve request here
 
         // temp
