@@ -53,6 +53,7 @@ int main() {
         perror("accept");
         return 1;
     }
+    int baytes_sent = send(client_socket_fd, "hello world", 11, 0);
 
     while (1) {
         printf("waiting for request...\n");
