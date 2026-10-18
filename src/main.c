@@ -28,12 +28,22 @@ int main() {
     getaddrinfo(NULL, "8080", &hints, &res);
 
     // bind
-    int bind_res = bind(socket_fd, res->ai_addr, res->ai_addrlen);
-    if (bind_res == -1) {
+    //int bind_res = bind(socket_fd, res->ai_addr, res->ai_addrlen);
+    if (bind(socket_fd, res->ai_addr, res->ai_addrlen) == -1) {
         perror("bind");
         return 1;
     }
     printf("socket binded\n");
+
+    // listen for connections
+    const int queue_size = 5;
+    if (listen(socket_fd, queue_size) == -1) {
+        perror("listen");
+        return 1;
+    }
+    printf("listening, ready to accept\n");
+
+    
 
     while (1) {
         printf("waiting for request...\n");
