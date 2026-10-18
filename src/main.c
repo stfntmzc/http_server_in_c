@@ -10,6 +10,7 @@
 
 int main() {
 
+    // create socket file descriptor
     int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (socket_fd == -1) {
         perror("socket");
@@ -17,15 +18,16 @@ int main() {
     }
     printf("created socket\n");
 
-    // address object for binding ?
+    // address info for binding
     struct addrinfo hints, *res;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
-
+    // get info
     getaddrinfo(NULL, "8080", &hints, &res);
 
+    // bind
     int bind_res = bind(socket_fd, res->ai_addr, res->ai_addrlen);
     if (bind_res == -1) {
         perror("bind");
