@@ -8,6 +8,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define MYPORT "8080"  // the port users will be connecting to
+#define BACKLOG 5  // queue size
+
 int main() {
 
     // create socket file descriptor
@@ -25,7 +28,7 @@ int main() {
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
     // get info
-    getaddrinfo(NULL, "8080", &hints, &res);
+    getaddrinfo(NULL, MYPORT, &hints, &res);
 
     // bind
     //int bind_res = bind(socket_fd, res->ai_addr, res->ai_addrlen);
@@ -36,14 +39,20 @@ int main() {
     printf("socket binded\n");
 
     // listen for connections
-    const int queue_size = 5;
-    if (listen(socket_fd, queue_size) == -1) {
+    if (listen(socket_fd, BACKLOG) == -1) {
         perror("listen");
         return 1;
     }
     printf("listening, ready to accept\n");
 
-    
+    // accept incoming connection
+    struct sockaddr_storage client_addr;
+    socklen_t client_addr_size = sizeof(client_addr);
+    int client_socket_fd = accept(socket_fd, (struct sockaddr *)&client_addr, &client_addr_size);
+    if (client_socket_fd == -1) {
+        perror("accept");
+        return 1;
+    }
 
     while (1) {
         printf("waiting for request...\n");
