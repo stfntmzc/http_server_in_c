@@ -1,4 +1,4 @@
-#define _POSIX_C_SOURCE 200112L
+#define _POSIX_C_SOURCE 200112L  // to get rid of posix warnings
 
 #include <stdio.h>
 #include <sys/socket.h>
