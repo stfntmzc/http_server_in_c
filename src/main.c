@@ -1,9 +1,12 @@
+#define _POSIX_C_SOURCE 200112L
+
 #include <stdio.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <netdb.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
 
 int main() {
 
@@ -14,17 +17,21 @@ int main() {
     }
     printf("created socket\n");
 
-    struct sockaddr addr;
-    int bind_res = bind(socket_fd, &addr, sizeof(addr));
+    // address object for binding ?
+    struct addrinfo hints, *res;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+
+    getaddrinfo(NULL, "8080", &hints, &res);
+
+    int bind_res = bind(socket_fd, res->ai_addr, res->ai_addrlen);
     if (bind_res == -1) {
         perror("bind");
         return 1;
     }
-
-    /*if (write(socket_fd, "hello\n", 6) == -1) {
-        perror("write");
-        return 1;
-    }*/
+    printf("socket binded\n");
 
     while (1) {
         printf("waiting for request...\n");
