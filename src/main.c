@@ -53,7 +53,13 @@ int main() {
         perror("accept");
         return 1;
     }
-    int baytes_sent = send(client_socket_fd, "hello world", 11, 0);
+    int bytes_sent = send(client_socket_fd, "hello world", 11, 0);
+    printf("%d\n", sizeof("hello world"));
+    if (bytes_sent == -1) {
+        perror("send");
+        return 1;
+    }
+    printf("message sent\n");
 
     while (1) {
         printf("waiting for request...\n");
