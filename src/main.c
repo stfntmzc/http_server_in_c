@@ -103,7 +103,7 @@ int main() {
 
         // recv request (tisto gor je baje samo vspostavljanje povezave)
         int max_len = 1000;
-        char* http_request_buff = (char*) malloc(max_len);
+        char* http_request_buff = (char*) malloc(max_len * sizeof(char));
         int num_bytes = recv(client_socket_fd, http_request_buff, max_len, 0);
         if (num_bytes == -1) {
             perror("recv");
@@ -115,7 +115,47 @@ int main() {
         printf("received http request\n");
 
         if (strncmp(http_request_buff, "GET", 3) == 0) {
+            
             printf("received http GET request\n");
+
+            // respond to request
+
+            // create response parts
+            char* response_status = "HTTP/1.1 200 OK\r\n";
+            char* response_header = "Content-Type: text/html\r\n"
+                                    "Constent-Length: 10\r\n";
+            char* response_body = "<h1>hello world</h1>\r\n";
+
+            printf("!!!!\n");
+            
+            // send response
+            int num_bytes_sent = send(client_socket_fd, response_status, strlen(response_status), 0);
+            if (num_bytes_sent == -1) {
+                perror("send status");
+                return 1;
+            }
+            num_bytes_sent = send(client_socket_fd, response_header, strlen(response_header), 0);
+            if (num_bytes_sent == -1) {
+                perror("send header");
+                return 1;
+            }
+            num_bytes_sent = send(client_socket_fd, response_body, strlen(response_body), 0);
+            if (num_bytes_sent == -1) {
+                perror("send body");
+                return 1;
+            }
+            printf("sent response\n");
+
+            // header (minimal)
+            
+            
+
+            /*int res_len = 100000;
+            char response = (char*) malloc(res_len * sizeof(char));
+            int bytes_sent = send(client_socket_fd, response, res_len, unsigned int flags, const struct sockaddr *to, socklen_t tolen);*/ 
+
+        } else {
+            printf("received http non GET request\n");
         }
 
     }
