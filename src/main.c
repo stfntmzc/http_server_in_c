@@ -69,7 +69,7 @@ int main() {
     printf("received http request\n");
 
     if (strncmp(http_request_buff, "GET", 3) == 0) {
-        printf("received http  GET request\n");
+        printf("received http GET request\n");
     }
 
 
@@ -83,11 +83,41 @@ int main() {
 
 
     while (1) {
-        printf("waiting for request...\n");
-        // recieve request here
 
-        // temp
-        sleep(1);
+        // listen for connections
+        if (listen(socket_fd, BACKLOG) == -1) {
+            perror("listen");
+            return 1;
+        }
+        printf("listening, ready to accept\n");
+
+        // accept incoming connectionsudo lsof -i :9323
+        struct sockaddr_storage client_addr;
+        socklen_t client_addr_size = sizeof(client_addr);
+        int client_socket_fd = accept(socket_fd, (struct sockaddr *)&client_addr, &client_addr_size);
+        if (client_socket_fd == -1) {
+            perror("accept");
+            return 1;
+        }
+        printf("accepted connection\n");
+
+        // recv request (tisto gor je baje samo vspostavljanje povezave)
+        int max_len = 1000;
+        char* http_request_buff = (char*) malloc(max_len);
+        int num_bytes = recv(client_socket_fd, http_request_buff, max_len, 0);
+        if (num_bytes == -1) {
+            perror("recv");
+            return 1;
+        } else if (num_bytes == 0) {
+            perror("0 bytes received from socket");
+            return 1;
+        }
+        printf("received http request\n");
+
+        if (strncmp(http_request_buff, "GET", 3) == 0) {
+            printf("received http GET request\n");
+        }
+
     }
 
     close(socket_fd);
