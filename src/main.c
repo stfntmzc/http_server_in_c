@@ -45,7 +45,7 @@ int main() {
     }
     printf("listening, ready to accept\n");
 
-    // accept incoming connection
+    // accept incoming connectionsudo lsof -i :9323
     struct sockaddr_storage client_addr;
     socklen_t client_addr_size = sizeof(client_addr);
     int client_socket_fd = accept(socket_fd, (struct sockaddr *)&client_addr, &client_addr_size);
@@ -67,7 +67,10 @@ int main() {
         return 1;
     }
     printf("received http request\n");
-    printf(http_request_buff);
+
+    if (strncmp(http_request_buff, "GET", 3) == 0) {
+        printf("received http  GET request\n");
+    }
 
 
     /*int bytes_sent = send(client_socket_fd, "hello world", 11, 0);
@@ -76,6 +79,8 @@ int main() {
         return 1;
     }
     printf("message sent\n");*/
+
+
 
     while (1) {
         printf("waiting for request...\n");
