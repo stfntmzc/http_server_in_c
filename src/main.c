@@ -53,13 +53,29 @@ int main() {
         perror("accept");
         return 1;
     }
-    int bytes_sent = send(client_socket_fd, "hello world", 11, 0);
-    printf("%d\n", sizeof("hello world"));
+    printf("accepted connection\n");
+
+    // recv request (tisto gor je baje samo vspostavljanje povezave)
+    int max_len = 1000;
+    char* http_request_buff = (char*) malloc(max_len);
+    int num_bytes = recv(client_socket_fd, http_request_buff, max_len, 0);
+    if (num_bytes == -1) {
+        perror("recv");
+        return 1;
+    } else if (num_bytes == 0) {
+        perror("0 bytes received from socket");
+        return 1;
+    }
+    printf("received http request\n");
+    printf(http_request_buff);
+
+
+    /*int bytes_sent = send(client_socket_fd, "hello world", 11, 0);
     if (bytes_sent == -1) {
         perror("send");
         return 1;
     }
-    printf("message sent\n");
+    printf("message sent\n");*/
 
     while (1) {
         printf("waiting for request...\n");
