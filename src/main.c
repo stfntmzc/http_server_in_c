@@ -30,6 +30,13 @@ int main() {
     // get info
     getaddrinfo(NULL, MYPORT, &hints, &res);
 
+    // set socket opt (to fix address already in use)
+    int yes = 1;
+    if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == -1) {
+        perror("setsockopt");
+        return 1;
+    }
+
     // bind
     //int bind_res = bind(socket_fd, res->ai_addr, res->ai_addrlen);
     if (bind(socket_fd, res->ai_addr, res->ai_addrlen) == -1) {
@@ -37,50 +44,6 @@ int main() {
         return 1;
     }
     printf("socket binded\n");
-
-    // listen for connections
-    if (listen(socket_fd, BACKLOG) == -1) {
-        perror("listen");
-        return 1;
-    }
-    printf("listening, ready to accept\n");
-
-    // accept incoming connectionsudo lsof -i :9323
-    struct sockaddr_storage client_addr;
-    socklen_t client_addr_size = sizeof(client_addr);
-    int client_socket_fd = accept(socket_fd, (struct sockaddr *)&client_addr, &client_addr_size);
-    if (client_socket_fd == -1) {
-        perror("accept");
-        return 1;
-    }
-    printf("accepted connection\n");
-
-    // recv request (tisto gor je baje samo vspostavljanje povezave)
-    int max_len = 1000;
-    char* http_request_buff = (char*) malloc(max_len);
-    int num_bytes = recv(client_socket_fd, http_request_buff, max_len, 0);
-    if (num_bytes == -1) {
-        perror("recv");
-        return 1;
-    } else if (num_bytes == 0) {
-        perror("0 bytes received from socket");
-        return 1;
-    }
-    printf("received http request\n");
-
-    if (strncmp(http_request_buff, "GET", 3) == 0) {
-        printf("received http GET request\n");
-    }
-
-
-    /*int bytes_sent = send(client_socket_fd, "hello world", 11, 0);
-    if (bytes_sent == -1) {
-        perror("send");
-        return 1;
-    }
-    printf("message sent\n");*/
-
-
 
     while (1) {
 
@@ -125,8 +88,6 @@ int main() {
             char* response_header = "Content-Type: text/html\r\n"
                                     "Constent-Length: 10\r\n";
             char* response_body = "<h1>hello world</h1>\r\n";
-
-            printf("!!!!\n");
             
             // send response
             int num_bytes_sent = send(client_socket_fd, response_status, strlen(response_status), 0);
@@ -148,8 +109,6 @@ int main() {
 
             // header (minimal)
             
-            
-
             /*int res_len = 100000;
             char response = (char*) malloc(res_len * sizeof(char));
             int bytes_sent = send(client_socket_fd, response, res_len, unsigned int flags, const struct sockaddr *to, socklen_t tolen);*/ 
@@ -157,6 +116,8 @@ int main() {
         } else {
             printf("received http non GET request\n");
         }
+
+        close(client_socket_fd);
 
     }
 
