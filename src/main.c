@@ -86,7 +86,7 @@ int main() {
             // create response parts
             char* response_status = "HTTP/1.1 200 OK\r\n";
             char* response_header = "Content-Type: text/html\r\n"
-                                    "Constent-Length: 10\r\n";
+                                    "Content-Length: 10\r\n";
             char* response_body = "<h1>hello world</h1>\r\n";
             
             // send response
