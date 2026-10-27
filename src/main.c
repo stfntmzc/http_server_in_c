@@ -88,8 +88,11 @@ int main() {
             char* response_header = "Content-Type: text/html\r\n"
                                     //"Content-Length: 48\r\n"
                                     "\r\n";
-            char* response_body = "<html><body><h1>hello world</h1></body></html>\r\n";
+            //char* response_body = "<html><body><h1>hello world</h1></body></html>\r\n";
             
+            // open index.html
+            FILE *index_file = fopen("index.html", "r");
+
             // send response
             int num_bytes_sent = send(client_socket_fd, response_status, strlen(response_status), 0);
             if (num_bytes_sent == -1) {
@@ -101,11 +104,20 @@ int main() {
                 perror("send header");
                 return 1;
             }
-            num_bytes_sent = send(client_socket_fd, response_body, strlen(response_body), 0);
+            /*num_bytes_sent = send(client_socket_fd, response_body, strlen(response_body), 0);
             if (num_bytes_sent == -1) {
                 perror("send body");
                 return 1;
+            }*/
+            char c;
+            while((c = getc(index_file)) != EOF) {
+                num_bytes_sent = send(client_socket_fd, &c, 1, 0);
+                if (num_bytes_sent == -1) {
+                    perror("send index file");
+                    return 1;
+                }
             }
+            fclose(index_file);
             printf("sent response\n");
 
             // header (minimal)
