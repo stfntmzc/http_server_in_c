@@ -86,8 +86,9 @@ int main() {
             // create response parts
             char* response_status = "HTTP/1.1 200 OK\r\n";
             char* response_header = "Content-Type: text/html\r\n"
-                                    "Content-Length: 10\r\n";
-            char* response_body = "<h1>hello world</h1>\r\n";
+                                    //"Content-Length: 48\r\n"
+                                    "\r\n";
+            char* response_body = "<html><body><h1>hello world</h1></body></html>\r\n";
             
             // send response
             int num_bytes_sent = send(client_socket_fd, response_status, strlen(response_status), 0);
