@@ -91,7 +91,7 @@ int main() {
             //char* response_body = "<html><body><h1>hello world</h1></body></html>\r\n";
             
             // open index.html
-            FILE *index_file = fopen("index.html", "r");
+            FILE *index_file = fopen("my_index.html", "r");
 
             // send response
             int num_bytes_sent = send(client_socket_fd, response_status, strlen(response_status), 0);

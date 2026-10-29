@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How this server works</title>
+<style>
+  :root {
+    --bg: #F2F4F7;
+    --surface: #FFFFFF;
+    --ink: #1B2230;
+    --muted: #5A6577;
+    --rule: #D5DBE4;
+    --accent: #4A3FC1;
+    --crlf: #A35F00;
+    --code-bg: #E7EBF1;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161E;
+      --surface: #1A202B;
+      --ink: #DCE2EC;
+      --muted: #98A3B6;
+      --rule: #2D3544;
+      --accent: #A59DFF;
+      --crlf: #E8AC4A;
+      --code-bg: #202735;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  main {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem 5rem;
+  }
+
+  h1 {
+    font-size: clamp(2.3rem, 7vw, 3.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 1.25rem;
+  }
+
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 1.45rem;
+    line-height: 1.25;
+    margin: 3.5rem 0 0.75rem;
+    scroll-margin-top: 1.5rem;
+  }
+  h2 .num {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 1.6rem;
+  }
+  h2.plain { display: block; }
+
+  p { margin: 0 0 1rem; }
+  .lede { font-size: 1.2rem; color: var(--muted); max-width: 38rem; }
+
+  code, pre, .mono {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  code {
+    font-size: 0.86em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 1rem 1.15rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    margin: 0 0 1.25rem;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  .crlf { color: var(--crlf); font-weight: 700; }
+
+  /* The bytes on the wire */
+  .wire {
+    margin: 2.25rem 0 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  .wire-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 12.5rem;
+    gap: 1rem;
+    padding: 0.55rem 1.15rem;
+    border-bottom: 1px dashed var(--rule);
+    align-items: baseline;
+  }
+  .wire-row:last-child { border-bottom: 0; }
+  .wire-row .bytes {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    white-space: pre;
+  }
+  .wire-row .what {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.4;
+  }
+  .wire-row.body .bytes { color: var(--muted); }
+  @media (max-width: 640px) {
+    .wire-row { grid-template-columns: 1fr; gap: 0.1rem; }
+  }
+
+  /* Call sequence */
+  .flow, .flow ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .flow { margin: 1.25rem 0 0.5rem; }
+  .flow a {
+    display: inline-block;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .flow a:hover { border-color: var(--accent); color: var(--accent); }
+  .flow .loop {
+    padding: 0.6rem;
+    border: 1.5px dashed var(--accent);
+    border-radius: 8px;
+  }
+  .flow-caption { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; }
+
+  a { color: var(--accent); }
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .notes { padding-left: 1.2rem; }
+  .notes li { margin-bottom: 0.9rem; }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>How this server works</h1>
+<p class="lede">This page was sent to you by a small HTTP server written in C, using nothing but the operating system&rsquo;s socket functions. Before the first byte of the HTML you&rsquo;re reading, the server sent these:</p>
+
+<div class="wire" role="figure" aria-label="The bytes the server sends before the page">
+  <div class="wire-row">
+    <span class="bytes">HTTP/1.1 200 OK<span class="crlf">\r\n</span></span>
+    <span class="what">Status line: the request worked</span>
+  </div>
+  <div class="wire-row">
+    <span class="bytes">Content-Type: text/html<span class="crlf">\r\n</span></span>
+    <span class="what">Header: what kind of data follows</span>
+  </div>
+  <div class="wire-row">
+    <span class="bytes"><span class="crlf">\r\n</span></span>
+    <span class="what">Empty line: headers end here</span>
+  </div>
+  <div class="wire-row body">
+    <span class="bytes">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+...</span>
+    <span class="what">Body: this file, byte by byte, until the connection closes</span>
+  </div>
+</div>
+
+<p>The rest of this page walks through the program that produced those bytes, in the order it runs. These are the calls it makes:</p>
+
+<ol class="flow" aria-label="Order of calls in the program">
+  <li><a href="#setup">#define</a></li>
+  <li><a href="#socket">socket()</a></li>
+  <li><a href="#getaddrinfo">getaddrinfo()</a></li>
+  <li><a href="#setsockopt">setsockopt()</a></li>
+  <li><a href="#bind">bind()</a></li>
+  <li class="loop">
+    <ol>
+      <li><a href="#listen">listen()</a></li>
+      <li><a href="#accept">accept()</a></li>
+      <li><a href="#recv">recv()</a></li>
+      <li><a href="#send">send()</a></li>
+      <li><a href="#close">close()</a></li>
+    </ol>
+  </li>
+</ol>
+<p class="flow-caption">Everything inside the dashed box repeats for every client, forever.</p>
+
+
+<h2 id="setup"><span class="num">1</span>Setup</h2>
+<pre><code>#define _POSIX_C_SOURCE 200112L
+
+#include &lt;stdio.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;netdb.h&gt;
+...
+
+#define MYPORT "8080"
+#define BACKLOG 5</code></pre>
+<p>The first line asks the system headers to expose everything from the 2001 version of the POSIX standard, which includes <code>getaddrinfo()</code> and <code>struct addrinfo</code>. Those aren&rsquo;t part of standard C, so a strict compiler setting hides them otherwise. The line has to come before every <code>#include</code>, because each header decides what to declare at the moment it is read.</p>
+<p><code>MYPORT</code> is the text <code>"8080"</code> rather than a number because <code>getaddrinfo()</code> takes the port as a string. <code>BACKLOG</code> sets how many connections can wait in line before the program gets around to them.</p>
+
+
+<h2 id="socket"><span class="num">2</span>Create a socket</h2>
+<pre><code>int socket_fd = socket(AF_INET, SOCK_STREAM, 0);</code></pre>
+<p><code>socket()</code> asks the kernel for a new communication endpoint and returns a <em>file descriptor</em>: a small integer that indexes the process&rsquo;s table of open resources. It&rsquo;s the same kind of number <code>open()</code> returns for a file, which is why sockets can be closed with <code>close()</code> like any file.</p>
+<p><code>AF_INET</code> selects IPv4, <code>SOCK_STREAM</code> selects TCP, and <code>0</code> lets the kernel pick the default protocol for that pair. At this point the socket isn&rsquo;t attached to any address or port. It&rsquo;s just a handle. On failure the call returns <code>-1</code> and <code>perror()</code> prints the reason.</p>
+
+
+<h2 id="getaddrinfo"><span class="num">3</span>Describe the address</h2>
+<pre><code>struct addrinfo hints, *res;
+memset(&amp;hints, 0, sizeof(hints));
+hints.ai_family = AF_INET;
+hints.ai_socktype = SOCK_STREAM;
+hints.ai_flags = AI_PASSIVE;
+getaddrinfo(NULL, MYPORT, &amp;hints, &amp;res);</code></pre>
+<p>Instead of filling in an address structure by hand, the program describes what it wants and lets <code>getaddrinfo()</code> build it. <code>hints</code> is zeroed with <code>memset()</code> first so that no field contains leftover garbage.</p>
+<p><code>AF_INET</code> and <code>SOCK_STREAM</code> match the socket from step 2. <code>AI_PASSIVE</code>, together with <code>NULL</code> as the host, means &ldquo;an address suitable for <code>bind()</code> that covers every network interface on this machine&rdquo;, also written as <code>0.0.0.0</code>. The function writes its answer into <code>res</code>, a linked list of matching addresses, and the program uses the first one.</p>
+
+
+<h2 id="setsockopt"><span class="num">4</span>Allow quick restarts</h2>
+<pre><code>int yes = 1;
+setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR, &amp;yes, sizeof(yes));</code></pre>
+<p>After a server stops, the kernel keeps its port reserved for a short while in case delayed packets from old connections arrive. Restarting during that window would fail with &ldquo;Address already in use&rdquo;. Turning on <code>SO_REUSEADDR</code> tells the kernel to allow the bind anyway. The option has to be set before <code>bind()</code> to have any effect.</p>
+
+
+<h2 id="bind"><span class="num">5</span>Bind to port 8080</h2>
+<pre><code>bind(socket_fd, res-&gt;ai_addr, res-&gt;ai_addrlen);</code></pre>
+<p><code>bind()</code> attaches the socket to the address from step 3: every interface, port 8080. <code>res-&gt;ai_addr</code> points to the address structure and <code>res-&gt;ai_addrlen</code> gives its size. The size is needed because <code>bind()</code> accepts a generic address pointer that could point to an IPv4 or an IPv6 address, and the two are different lengths. From here on, connections to port 8080 belong to this socket.</p>
+
+
+<h2 id="listen"><span class="num">6</span>Listen</h2>
+<pre><code>listen(socket_fd, BACKLOG);</code></pre>
+<p><code>listen()</code> turns the socket into a <em>listening socket</em>. From now on the kernel handles the TCP handshake with each incoming client on its own and parks the finished connections in a queue of up to <code>BACKLOG</code> entries until the program picks them up.</p>
+<p>In this program <code>listen()</code> sits inside the <code>while</code> loop, so it runs once per client. Only the first call changes anything. Calling it again on a socket that is already listening is harmless.</p>
+
+
+<h2 id="accept"><span class="num">7</span>Accept a client</h2>
+<pre><code>struct sockaddr_storage client_addr;
+socklen_t client_addr_size = sizeof(client_addr);
+int client_socket_fd = accept(socket_fd,
+        (struct sockaddr *)&amp;client_addr, &amp;client_addr_size);</code></pre>
+<p><code>accept()</code> takes the next connection off the queue. If the queue is empty, the program pauses on this line until a client connects. It returns a brand-new file descriptor that is used only for this one conversation, while <code>socket_fd</code> keeps listening for the next client.</p>
+<p>The kernel writes the client&rsquo;s IP address and port into <code>client_addr</code>. Its type, <code>sockaddr_storage</code>, is guaranteed to be large enough for any kind of address. <code>client_addr_size</code> works in both directions: it goes in holding the size of the buffer and comes back holding how many bytes were actually written. Because it&rsquo;s declared inside the loop, it is reset to the full size before every call.</p>
+
+
+<h2 id="recv"><span class="num">8</span>Read the request</h2>
+<pre><code>int max_len = 1000;
+char* http_request_buff = (char*) malloc(max_len * sizeof(char));
+int num_bytes = recv(client_socket_fd, http_request_buff, max_len, 0);</code></pre>
+<p><code>recv()</code> copies whatever the client has sent so far into the buffer, up to 1000 bytes, and returns how many bytes it copied. <code>-1</code> means an error and <code>0</code> means the client closed the connection without sending anything. A request from a browser looks something like this:</p>
+<pre><code>GET / HTTP/1.1<span class="crlf">\r\n</span>
+Host: localhost:8080<span class="crlf">\r\n</span>
+User-Agent: Mozilla/5.0 ...<span class="crlf">\r\n</span>
+Accept: text/html,...<span class="crlf">\r\n</span>
+<span class="crlf">\r\n</span></code></pre>
+<p>The server only inspects the first three bytes with <code>strncmp()</code>. If they spell <code>GET</code>, it answers. Anything else is logged and the connection is closed. The path after <code>GET</code> is ignored, so every URL receives this same page.</p>
+
+
+<h2 id="send"><span class="num">9</span>Send the response</h2>
+<pre><code>char* response_status = "HTTP/1.1 200 OK\r\n";
+char* response_header = "Content-Type: text/html\r\n"
+                        "\r\n";
+...
+while ((c = getc(index_file)) != EOF) {
+    send(client_socket_fd, &amp;c, 1, 0);
+}</code></pre>
+<p>The response begins with a status line saying the request succeeded, followed by one header telling the browser that the body is HTML. A line containing nothing but <code>\r\n</code> marks the end of the headers. Both are sent with <code>send()</code>, the socket version of <code>write()</code>.</p>
+<p>Next, <code>index.html</code> is opened and copied to the socket one character at a time: <code>getc()</code> reads a byte, <code>send()</code> transmits it, and this repeats until <code>getc()</code> returns <code>EOF</code>. The parentheses around <code>(c = getc(index_file))</code> matter. In C, <code>!=</code> binds more tightly than <code>=</code>, so without them <code>c</code> would hold the result of the comparison (always 1) instead of the character.</p>
+<p>The response has no <code>Content-Length</code> header, so the browser doesn&rsquo;t know in advance how big the page is. It treats the body as finished when the server closes the connection.</p>
+
+
+<h2 id="close"><span class="num">10</span>Close and repeat</h2>
+<pre><code>close(client_socket_fd);</code></pre>
+<p>Closing the client socket ends the TCP connection, which is the browser&rsquo;s signal that the page is complete. It also frees the file descriptor, so the process doesn&rsquo;t run out of them. The loop then returns to step 6 and waits for the next client.</p>
+<p>Because the loop never exits, the final <code>close(socket_fd)</code> and <code>return 0</code> are never reached. The server runs until it is stopped with Ctrl+C, at which point the operating system closes everything the process had open.</p>
+
+
+<h2 class="plain" id="limits">Limits and next steps</h2>
+<ul class="notes">
+  <li><strong>Every path gets this page.</strong> Browsers also ask for <code>/favicon.ico</code> and get this HTML in reply, which is why one page load usually prints two GET lines in the terminal. Reading the path from the request line is the natural next feature.</li>
+  <li><strong>The request buffer leaks.</strong> <code>malloc()</code> runs for every request, but <code>free()</code> never does, so each request leaks 1000 bytes. A plain array, <code>char http_request_buff[1000];</code>, avoids the problem.</li>
+  <li><strong><code>c</code> should be an <code>int</code>.</strong> <code>getc()</code> returns an <code>int</code> so that <code>EOF</code> can be told apart from every possible byte. On platforms where <code>char</code> is unsigned, such as Linux on ARM, <code>c</code> can never equal <code>EOF</code> and the loop never ends.</li>
+  <li><strong>One system call per byte.</strong> Each <code>send()</code> is a trip into the kernel. Reading the file in blocks with <code>fread()</code> and sending each block is much faster for larger files.</li>
+  <li><strong>Some results go unchecked.</strong> <code>fopen()</code> returns <code>NULL</code> if <code>index.html</code> isn&rsquo;t in the directory the server was started from, and reading from <code>NULL</code> crashes the program. The return value of <code>getaddrinfo()</code> isn&rsquo;t checked either, and <code>res</code> is never released with <code>freeaddrinfo()</code>.</li>
+  <li><strong>One failed request stops the server.</strong> An error in <code>recv()</code> or <code>send()</code> for a single client reaches <code>return 1</code> and ends the whole program. Inside the loop, closing that client and continuing would keep the server running.</li>
+  <li><strong>Clients are served one at a time.</strong> While one request is being handled, others wait in the listen queue.</li>
+</ul>
+
+<footer>Served from port 8080 by a hand-written C server.</footer>
+
+</main>
+</body>
+</html>
