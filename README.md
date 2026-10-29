@@ -11,9 +11,11 @@ Built as a learning project to understand how sockets and HTTP work at a low lev
 
 ## Build and run
 
+From /src run:
+
 ```sh
-gcc -Wall -o server server.c
-./server
+gcc -o main main.c
+./main
 ```
 
 Then open [http://localhost:8080](http://localhost:8080) in your browser, or test it from the terminal:
