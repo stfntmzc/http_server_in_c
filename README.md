@@ -34,6 +34,8 @@ Edit this line near the top of `server.c` and recompile:
 #define MYPORT "8080"
 ```
 
+Ports below 1024 require root privileges, so pick something above that.
+
 ## Changing the queue size
 
 Edit this line near the top of `server.c` and recompile:
@@ -41,5 +43,3 @@ Edit this line near the top of `server.c` and recompile:
 ```c
 #define BACKLOG 5
 ```
-
-Ports below 1024 require root privileges, so pick something above that.
