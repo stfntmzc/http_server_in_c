@@ -8,13 +8,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "server.h"
+
 #define MYPORT "8080"  // the port users will be connecting to
 #define BACKLOG 5  // queue size
 
 int main() {
 
     // create socket file descriptor
-    int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
+    int socket_fd = server_create_socket_fd(MYPORT);
+    /*int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (socket_fd == -1) {
         perror("socket");
         return 1;
@@ -43,6 +46,7 @@ int main() {
         perror("bind");
         return 1;
     }
+    */
     printf("socket binded\n");
 
     while (1) {
