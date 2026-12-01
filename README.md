@@ -14,7 +14,7 @@ Built as a learning project to understand how sockets and HTTP work at a low lev
 From /src run:
 
 ```sh
-gcc -o main main.c
+gcc -o main main.c server.c
 ./main
 ```
 
